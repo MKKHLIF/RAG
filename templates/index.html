@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codes HTTP · Assistant documentaire</title>
+<link rel="stylesheet" href="/static/style.css">
+{% macro passage(p, rang=0) %}
+<article>
+  <b>{% if rang %}{{ rang }}. {% endif %}{{ p.source }} · p. {{ p.page }} · Extrait n° {{ p.id }}</b>
+  {% if rang %}<span>Cosinus {{ "%.3f"|format(p.score) }}</span>{% endif %}
+  <p lang="en">{{ p.texte }}</p>
+</article>
+{% endmacro %}
+<main>
+<header><div><small>ASSISTANT DOCUMENTAIRE</small><h1>Codes HTTP</h1></div>
+<a href="#diagnostic" onclick="document.querySelector('#diagnostic').open=true">Voir le corpus ↓</a></header>
+<form method="post" id="ask" onsubmit="this.querySelector('button').textContent='Recherche…'">
+  <input name="question" required maxlength="400" aria-label="Votre question" placeholder="What does HTTP 429 mean?">
+  <button>Demander</button>
+</form>
+{% for tour in historique %}
+{% if loop.index == 2 %}<h2>Questions précédentes</h2>{% endif %}
+<section class="tour">
+  <div class="resultat">
+    <h2>{{ tour.question }}</h2>
+    <p class="reponse">{{ tour.reponse }}</p>
+    <div class="sources">
+    {% for p in tour.sources %}
+      <a target="_blank" rel="noopener" href="/corpus/{{ p.source }}#page={{ p.page }}">[{{ p.numero }}] {{ p.source }} · p. {{ p.page }} ↗</a>
+    {% else %}Aucune source citée{% endfor %}
+    </div>
+  </div>
+  <details class="top"><summary>Passages retrouvés · Top {{ tour.passages|length }}</summary>
+    <h3>{{ tour.question }}</h3>
+    {% for p in tour.passages %}{{ passage(p, loop.index) }}{% endfor %}
+  </details>
+</section>
+{% else %}
+<p>Posez votre question en anglais sur les codes décrits dans les trois RFC. Ouvrez les sources pour vérifier la réponse.</p>
+{% endfor %}
+{% if historique %}<form method="post"><button class="reset" name="effacer">Effacer l’historique</button></form>{% endif %}
+<details id="diagnostic">
+  <summary>Corpus et indexation</summary>
+  <section id="docs">
+    <h2>{{ index.docs|length }} documents chargés · {{ pages }} pages</h2>
+    {% for nom, pdf in index.docs.items() %}
+    <div class="ligne"><a href="/corpus/{{ nom }}">{{ nom }}</a>
+      {{ {'rfc6585.pdf':'Codes 428, 429, 431 et 511','rfc7538.pdf':'Redirection permanente (308)','rfc7725.pdf':'Accès bloqué pour raisons légales (451)'}[nom] }}
+      <b>{{ pdf.pages|length }} pages</b></div>
+    {% endfor %}
+  </section>
+  <section id="extrait"><h2>Texte nettoyé · rfc6585.pdf · p. 3</h2><p lang="en">{{ extrait }}…</p></section>
+  <section id="chunks"><h2>Découpage et métadonnées</h2>
+    {% for p in index.chunks[12:14] %}{{ passage(p) }}{% endfor %}
+  </section>
+  <section id="index">
+    <h2>Index vectoriel · index.npz</h2>
+    <div class="ligne"><b>{{ index.vecteurs.shape[0] }} vecteurs</b><b>{{ index.vecteurs.shape[1] }} dimensions</b><b>{{ index.vecteurs.dtype }}</b></div>
+    <p>MiniLM multilingue · NumPy · Recherche exacte par cosinus</p>
+  </section>
+</details>
+</main></html>
